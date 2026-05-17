@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHANTOM X-01 — VOID STUDIO</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,300;0,400;0,600;0,700;0,800;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#06060d;
+  --surface:#0d0d1a;
+  --surface2:#13131f;
+  --border:rgba(255,255,255,0.07);
+  --text:#f0eeff;
+  --muted:rgba(240,238,255,.48);
+  --accent:#5a5aff;
+  --accent-glow:rgba(90,90,255,.25);
+  --fd:'Barlow Condensed',sans-serif;
+  --fb:'DM Sans',sans-serif;
+}
+html{scroll-behavior:smooth;overflow-x:hidden}
+body{background:var(--bg);color:var(--text);font-family:var(--fb);font-weight:300;overflow-x:hidden;cursor:none;min-height:100vh}
+
+/* ── CURSOR ── */
+#cur{position:fixed;width:9px;height:9px;background:var(--accent);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s}
+#cur-ring{position:fixed;width:32px;height:32px;border:1px solid var(--accent);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:.5;transition:border-color .3s}
+body:has(button:hover) #cur,body:has(a:hover) #cur{width:18px;height:18px;background:transparent;border:2px solid var(--accent)}
+
+/* ── NAV ── */
+nav{position:fixed;top:0;left:0;right:0;z-index:500;padding:0 2.5rem;height:60px;display:flex;align-items:center;justify-content:space-between;background:rgba(6,6,13,.88);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.nav-brand{font-family:var(--fd);font-size:1.35rem;font-weight:800;letter-spacing:.22em;color:var(--text)}
+.nav-brand span{color:var(--accent)}
+.nav-links{display:flex;gap:2rem}
+.nav-links a{font-size:.72rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);text-decoration:none;transition:color .3s}
+.nav-links a:hover{color:var(--text)}
+.nav-right{display:flex;align-items:center;gap:1.5rem}
+.cart-btn{position:relative;background:transparent;border:1px solid var(--border);color:var(--muted);padding:.45rem 1.1rem;font-family:var(--fb);font-size:.72rem;letter-spacing:.15em;text-transform:uppercase;cursor:none;transition:all .3s}
+.cart-btn:hover{border-color:var(--accent);color:var(--accent)}
+#cart-count{position:absolute;top:-7px;right:-7px;width:18px;height:18px;background:var(--accent);border-radius:50%;font-size:.6rem;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(0);transition:all .35s}
+#cart-count.show{opacity:1;transform:scale(1)}
+
+/* ── LAYOUT ── */
+.page{margin-top:60px;display:grid;grid-template-columns:56% 44%;min-height:calc(100vh - 60px)}
+
+/* ── CANVAS PANEL ── */
+.canvas-panel{position:relative;background:radial-gradient(ellipse at 55% 45%,#0e0e28 0%,#080812 45%,var(--bg) 100%);overflow:hidden;display:flex;align-items:center;justify-content:center}
+.canvas-panel::before{content:'';position:absolute;inset:0;background:
+  repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,.012) 61px),
+  repeating-linear-gradient(90deg,transparent,transparent 60px,rgba(255,255,255,.012) 61px)}
+.canvas-panel::after{content:'';position:absolute;bottom:0;left:0;right:0;height:38%;background:linear-gradient(to top,rgba(6,6,13,.9),transparent);pointer-events:none;z-index:3}
+#shoe-canvas{display:block;width:100%;height:100%;cursor:none}
+.drag-hint{position:absolute;bottom:3.5rem;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:.6rem;font-size:.62rem;letter-spacing:.28em;text-transform:uppercase;color:rgba(240,238,255,.28);transition:opacity .5s;pointer-events:none}
+.drag-hint::before,.drag-hint::after{content:'';width:24px;height:1px;background:currentColor}
+.drag-hint.hide{opacity:0}
+.floating-tags{position:absolute;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:4}
+.ftag{position:absolute;display:flex;align-items:center;gap:.5rem;font-size:.62rem;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);opacity:0;transform:translateX(-10px);transition:opacity .5s,transform .5s}
+.ftag.visible{opacity:1;transform:translateX(0)}
+.ftag-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.ftag-line{width:40px;height:1px;background:linear-gradient(to right,var(--accent),transparent);flex-shrink:0}
+
+/* ── PRODUCT PANEL ── */
+.product-panel{padding:3.5rem 3rem 3rem 3rem;overflow-y:auto;display:flex;flex-direction:column;gap:0;border-left:1px solid var(--border)}
+.badge-row{display:flex;gap:.7rem;margin-bottom:1.8rem}
+.badge{font-family:var(--fd);font-size:.68rem;font-weight:600;letter-spacing:.25em;text-transform:uppercase;padding:.28rem .8rem;border:1px solid}
+.badge-new{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+.badge-limited{border-color:rgba(255,200,80,.4);color:#ffc850;background:rgba(255,200,80,.08)}
+.product-name{font-family:var(--fd);font-size:clamp(3.2rem,6vw,5.5rem);font-weight:800;line-height:.92;letter-spacing:-.01em;color:var(--text);margin-bottom:.5rem}
+.product-sub{font-family:var(--fd);font-size:1.2rem;font-weight:400;letter-spacing:.25em;text-transform:uppercase;color:var(--muted);margin-bottom:1.4rem}
+.rating-row{display:flex;align-items:center;gap:.8rem;margin-bottom:2.4rem;padding-bottom:2.4rem;border-bottom:1px solid var(--border)}
+.stars{display:flex;gap:2px}.star{color:#f5c842;font-size:.9rem}
+.rating-num{font-size:.8rem;color:var(--text);font-weight:500}
+.rating-count{font-size:.75rem;color:var(--muted)}
+
+/* COLORWAY */
+.section-lbl{font-size:.62rem;letter-spacing:.32em;text-transform:uppercase;color:var(--muted);margin-bottom:.9rem}
+.color-name{font-family:var(--fd);font-size:1.4rem;font-weight:600;color:var(--text);margin-bottom:1rem}
+.color-swatches{display:flex;gap:.75rem;margin-bottom:2.4rem;padding-bottom:2.4rem;border-bottom:1px solid var(--border)}
+.swatch{width:38px;height:38px;border-radius:50%;cursor:none;position:relative;transition:transform .25s;border:2px solid transparent}
+.swatch:hover{transform:scale(1.12)}
+.swatch.active{border-color:var(--text)}
+.swatch.active::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:1px solid rgba(255,255,255,.35)}
+
+/* SIZE */
+.size-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1rem}
+.size-guide{font-size:.68rem;letter-spacing:.12em;color:var(--accent);cursor:none;text-decoration:none;text-transform:uppercase}
+.sizes{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2.4rem;padding-bottom:2.4rem;border-bottom:1px solid var(--border)}
+.sz{width:50px;height:42px;display:flex;align-items:center;justify-content:center;font-size:.82rem;letter-spacing:.06em;border:1px solid var(--border);color:var(--muted);cursor:none;transition:all .25s;font-weight:400}
+.sz:not(.sold):hover{border-color:rgba(255,255,255,.35);color:var(--text)}
+.sz.active{border-color:var(--accent);color:var(--accent);background:var(--accent-glow)}
+.sz.sold{opacity:.22;text-decoration:line-through;cursor:not-allowed}
+
+/* PRICE + CTA */
+.price-row{display:flex;align-items:baseline;gap:1.2rem;margin-bottom:1.8rem}
+.price{font-family:var(--fd);font-size:3.2rem;font-weight:700;color:var(--text);line-height:1}
+.price-orig{font-family:var(--fd);font-size:1.6rem;text-decoration:line-through;color:var(--muted)}
+.price-save{font-size:.7rem;letter-spacing:.15em;text-transform:uppercase;color:#4dffaa;background:rgba(77,255,170,.1);border:1px solid rgba(77,255,170,.25);padding:.2rem .6rem}
+.cta-row{display:flex;gap:.8rem;margin-bottom:2.5rem}
+.btn-cart{flex:1;position:relative;overflow:hidden;padding:1.15rem 2rem;background:var(--accent);color:#fff;font-family:var(--fd);font-size:1.1rem;font-weight:700;letter-spacing:.22em;text-transform:uppercase;border:none;cursor:none;transition:background .3s,transform .12s;transform-style:preserve-3d}
+.btn-cart::before{content:'';position:absolute;inset:0;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .38s ease;opacity:.15}
+.btn-cart:hover::before{transform:scaleX(1)}
+.btn-cart:active{transform:scale(.97)}
+.btn-cart.loading .btn-txt{opacity:0;transform:translateY(-20px)}
+.btn-cart.success .btn-txt{opacity:0}
+.btn-txt{display:block;transition:opacity .25s,transform .25s}
+.btn-loader{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .25s}
+.btn-cart.loading .btn-loader{opacity:1}
+.btn-success-msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:700;letter-spacing:.2em;opacity:0;transition:opacity .25s;color:#fff}
+.btn-cart.success .btn-success-msg{opacity:1}
+.btn-wish{width:50px;height:50px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:1.1rem;cursor:none;transition:all .3s;flex-shrink:0}
+.btn-wish:hover{border-color:rgba(255,100,130,.4);color:#ff6480}
+
+/* SPECS */
+.specs-tabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:1.5rem}
+.tab-btn{padding:.6rem 1.2rem .7rem;font-family:var(--fd);font-size:.85rem;font-weight:600;letter-spacing:.18em;text-transform:uppercase;background:transparent;border:none;color:var(--muted);cursor:none;position:relative;transition:color .3s}
+.tab-btn.active{color:var(--text)}
+.tab-btn.active::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent)}
+.tab-content{display:none;font-size:.82rem;line-height:1.85;color:var(--muted)}.tab-content.active{display:block}
+.spec-grid{display:grid;grid-template-columns:1fr 1fr;gap:.6rem .5rem;font-size:.78rem}
+.spec-item{display:flex;flex-direction:column;padding:.7rem;background:var(--surface);border:1px solid var(--border)}
+.spec-lbl{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.spec-val{font-weight:500;color:var(--text)}
+
+/* FEATURE STRIP */
+.feature-strip{display:flex;gap:1.5rem;padding:1.5rem 0;border-top:1px solid var(--border);margin-top:auto}
+.feat{display:flex;align-items:center;gap:.6rem;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.feat-ico{width:30px;height:30px;border:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.9rem;flex-shrink:0}
+
+/* PARTICLES */
+.particle{position:fixed;width:5px;height:5px;border-radius:50%;background:var(--accent);pointer-events:none;z-index:9000;animation:pfly .7s ease-out forwards}
+@keyframes pfly{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(0)}}
+
+/* TOAST */
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--surface2);border:1px solid var(--accent);padding:1rem 1.5rem;font-size:.8rem;letter-spacing:.1em;text-transform:uppercase;color:var(--text);z-index:9999;transform:translateY(20px);opacity:0;transition:all .4s;pointer-events:none}
+.toast.show{transform:translateY(0);opacity:1}
+
+/* REVEAL */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.on{opacity:1;transform:none}
+.d1{transition-delay:.1s}.d2{transition-delay:.2s}.d3{transition-delay:.3s}.d4{transition-delay:.4s}
+</style>
+</head>
+<body>
+
+<div id="cur"></div>
+<div id="cur-ring"></div>
+<div class="toast" id="toast">✓ &nbsp; Added to Cart</div>
+
+<nav>
+  <div class="nav-brand">VOID<span>.</span>STUDIO</div>
+  <div class="nav-links">
+    <a href="#">Collection</a>
+    <a href="#">Lookbook</a>
+    <a href="#">About</a>
+  </div>
+  <div class="nav-right">
+    <button class="cart-btn" id="cart-btn">
+      Bag
+      <div id="cart-count">1</div>
+    </button>
+  </div>
+</nav>
+
+<div class="page">
+
+  <!-- 3D CANVAS PANEL -->
+  <div class="canvas-panel">
+    <canvas id="shoe-canvas"></canvas>
+    <div class="drag-hint" id="drag-hint">Drag to Rotate</div>
+    <div class="floating-tags" id="ftags">
+      <div class="ftag" id="ft1" style="top:22%;left:8%">
+        <div class="ftag-dot"></div>
+        <div class="ftag-line"></div>
+        <span>AeroKnit Upper</span>
+      </div>
+      <div class="ftag" id="ft2" style="bottom:32%;left:5%">
+        <div class="ftag-dot"></div>
+        <div class="ftag-line"></div>
+        <span>VoidFoam™ Sole</span>
+      </div>
+      <div class="ftag" id="ft3" style="top:18%;right:6%">
+        <span>Carbon Heel</span>
+        <div class="ftag-line" style="background:linear-gradient(to left,var(--accent),transparent)"></div>
+        <div class="ftag-dot"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PRODUCT INFO PANEL -->
+  <div class="product-panel">
+
+    <div class="badge-row rv">
+      <span class="badge badge-new">New Drop</span>
+      <span class="badge badge-limited">Limited — 48 Pairs</span>
+    </div>
+
+    <h1 class="product-name rv d1">PHANTOM<br>X-01</h1>
+    <p class="product-sub rv d2">Performance Lifestyle Sneaker</p>
+
+    <div class="rating-row rv d3">
+      <div class="stars">
+        <span class="star">★</span><span class="star">★</span><span class="star">★</span>
+        <span class="star">★</span><span class="star" style="opacity:.5">★</span>
+      </div>
+      <span class="rating-num">4.8</span>
+      <span class="rating-count">· 312 reviews</span>
+    </div>
+
+    <!-- COLORWAY -->
+    <div class="rv d2">
+      <div class="section-lbl">Colorway</div>
+      <div class="color-name" id="color-name">Shadow Void</div>
+      <div class="color-swatches" id="swatches">
+        <div class="swatch active" data-cw="0" style="background:radial-gradient(circle at 35% 35%,#2a2a55,#0d0d1e)" title="Shadow Void"></div>
+        <div class="swatch" data-cw="1" style="background:radial-gradient(circle at 35% 35%,#cc1122,#5a0008)" title="Crimson Run"></div>
+        <div class="swatch" data-cw="2" style="background:radial-gradient(circle at 35% 35%,#e8efff,#a0b8dd)" title="Arctic Ghost"></div>
+        <div class="swatch" data-cw="3" style="background:radial-gradient(circle at 35% 35%,#ff6600,#cc2200)" title="Ember Core"></div>
+      </div>
+    </div>
+
+    <!-- SIZE -->
+    <div class="rv d3">
+      <div class="size-header">
+        <div class="section-lbl" style="margin-bottom:0">Size (US)</div>
+        <a href="#" class="size-guide">Size Guide</a>
+      </div>
+      <div class="sizes" id="sizes">
+        <div class="sz sold">6</div>
+        <div class="sz">6.5</div>
+        <div class="sz">7</div>
+        <div class="sz">7.5</div>
+        <div class="sz">8</div>
+        <div class="sz">8.5</div>
+        <div class="sz">9</div>
+        <div class="sz">9.5</div>
+        <div class="sz">10</div>
+        <div class="sz">10.5</div>
+        <div class="sz sold">11</div>
+        <div class="sz">11.5</div>
+        <div class="sz">12</div>
+        <div class="sz sold">13</div>
+      </div>
+    </div>
+
+    <!-- PRICE + CTA -->
+    <div class="price-row rv d2">
+      <span class="price">$189</span>
+      <span class="price-orig">$240</span>
+      <span class="price-save">21% off</span>
+    </div>
+    <div class="cta-row rv d3">
+      <button class="btn-cart" id="add-cart">
+        <span class="btn-txt">Add to Cart</span>
+        <div class="btn-loader">⟳</div>
+        <div class="btn-success-msg">Added ✓</div>
+      </button>
+      <button class="btn-wish">♡</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="rv d4">
+      <div class="specs-tabs">
+        <button class="tab-btn active" data-tab="details">Details</button>
+        <button class="tab-btn" data-tab="materials">Materials</button>
+        <button class="tab-btn" data-tab="care">Care</button>
+      </div>
+      <div class="tab-content active" id="tab-details">
+        <div class="spec-grid">
+          <div class="spec-item"><span class="spec-lbl">Upper</span><span class="spec-val">AeroKnit 3.0</span></div>
+          <div class="spec-item"><span class="spec-lbl">Sole</span><span class="spec-val">VoidFoam™ EVA</span></div>
+          <div class="spec-item"><span class="spec-lbl">Weight</span><span class="spec-val">228g / 8.04oz</span></div>
+          <div class="spec-item"><span class="spec-lbl">Drop</span><span class="spec-val">8mm Heel-Toe</span></div>
+          <div class="spec-item"><span class="spec-lbl">Lacing</span><span class="spec-val">Flat Woven</span></div>
+          <div class="spec-item"><span class="spec-lbl">Fit</span><span class="spec-val">True to Size</span></div>
+        </div>
+      </div>
+      <div class="tab-content" id="tab-materials">
+        <p>Upper constructed from recycled AeroKnit 3.0, a proprietary three-layer engineered mesh offering 40% better breathability than standard woven materials. The midsole uses VoidFoam™ EVA compound for responsive, lightweight cushioning. Heel stabilizer crafted from carbon-reinforced polymer.</p>
+      </div>
+      <div class="tab-content" id="tab-care">
+        <p>Remove laces before cleaning. Wipe upper with damp cloth using mild soap. Do not machine wash or tumble dry. Air dry away from direct heat. Store in provided dust bag. Clean sole with a soft brush and warm water.</p>
+      </div>
+    </div>
+
+    <!-- FEATURE STRIP -->
+    <div class="feature-strip rv d4">
+      <div class="feat"><div class="feat-ico">⚡</div>Responsive</div>
+      <div class="feat"><div class="feat-ico">🌬</div>Breathable</div>
+      <div class="feat"><div class="feat-ico">♻</div>Recycled</div>
+      <div class="feat"><div class="feat-ico">✦</div>Limited</div>
+    </div>
+
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* ════════════════════════════════════════
+   CURSOR
+════════════════════════════════════════ */
+const cur=document.getElementById('cur');
+const curR=document.getElementById('cur-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px'});
+(function tick(){rx+=(mx-rx)*.11;ry+=(my-ry)*.11;curR.style.left=rx+'px';curR.style.top=ry+'px';requestAnimationFrame(tick)})();
+
+/* ════════════════════════════════════════
+   COLORWAY DATA
+════════════════════════════════════════ */
+const CW=[
+  {name:'Shadow Void',  accent:'#5a5aff', upper:0x1e1e4a, midsole:0x282840, outsole:0x0a0a14, laces:0x4444aa, tongue:0x1a1a42, heel:0x2a2a60, stripe:0x5a5aff},
+  {name:'Crimson Run',  accent:'#ff3355', upper:0xbb0e22, midsole:0xf0f0f0, outsole:0x0f0f0f, laces:0xffffff, tongue:0xcc1122, heel:0xdd0e1a, stripe:0xff3355},
+  {name:'Arctic Ghost', accent:'#88aaff', upper:0xdde8ff, midsole:0xf5f8ff, outsole:0x3a4a5a, laces:0xccddff, tongue:0xe8f0ff, heel:0xccd8ff, stripe:0x88aaff},
+  {name:'Ember Core',   accent:'#ff6800', upper:0xdd4400, midsole:0xffeedd, outsole:0x160d05, laces:0xffddaa, tongue:0xee4400, heel:0xff5500, stripe:0xff6800},
+];
+let currentCW=0;
+
+/* ════════════════════════════════════════
+   THREE.JS SETUP
+════════════════════════════════════════ */
+const canvas=document.getElementById('shoe-canvas');
+const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputEncoding=THREE.sRGBEncoding;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.2;
+
+const scene=new THREE.Scene();
+scene.fog=new THREE.FogExp2(0x06060d,.18);
+
+const camera=new THREE.PerspectiveCamera(42,1,.1,50);
+camera.position.set(0,.38,3.4);
+camera.lookAt(0,.38,0);
+
+/* ── LIGHTS ── */
+const ambient=new THREE.AmbientLight(0xffffff,.08);
+scene.add(ambient);
+
+// Main key spotlight (top-front, dramatic)
+const keyLight=new THREE.SpotLight(0xffffff,6,12,.38,.55,1.2);
+keyLight.position.set(1.5,4.5,3);
+keyLight.target.position.set(0,.3,0);
+keyLight.castShadow=true;
+keyLight.shadow.mapSize.width=2048;
+keyLight.shadow.mapSize.height=2048;
+keyLight.shadow.camera.near=0.5;
+keyLight.shadow.camera.far=15;
+scene.add(keyLight);
+scene.add(keyLight.target);
+
+// Rim light (behind, colored accent)
+const rimLight=new THREE.SpotLight(0x5a5aff,3.5,10,.5,.6,1.5);
+rimLight.position.set(-2,2,-3.5);
+rimLight.target.position.set(0,.3,0);
+scene.add(rimLight);
+scene.add(rimLight.target);
+
+// Fill light (opposite side, subtle)
+const fillLight=new THREE.PointLight(0x8888ff,.4,8);
+fillLight.position.set(-2,1.5,2);
+scene.add(fillLight);
+
+// Foot light (from below, ultra-subtle)
+const footLight=new THREE.PointLight(0x3333aa,.25,5);
+footLight.position.set(0,-1,1);
+scene.add(footLight);
+
+// Mouse-reactive accent light
+const mouseLight=new THREE.PointLight(0x5a5aff,.6,4);
+mouseLight.position.set(0,.5,2);
+scene.add(mouseLight);
+
+/* ── FLOOR SHADOW PLANE ── */
+const floorGeo=new THREE.PlaneGeometry(14,14);
+const floorMat=new THREE.MeshStandardMaterial({color:0x080812,roughness:.95,metalness:.05});
+const floor=new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.55;
+floor.receiveShadow=true;
+scene.add(floor);
+
+/* ── SHADOW BLOB (soft circle under shoe) ── */
+const blobGeo=new THREE.CircleGeometry(.9,32);
+const blobMat=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.55,depthWrite:false});
+const blob=new THREE.Mesh(blobGeo,blobMat);
+blob.rotation.x=-Math.PI/2;
+blob.position.y=-.545;
+scene.add(blob);
+
+/* ════════════════════════════════════════
+   BUILD SHOE
+════════════════════════════════════════ */
+const shoeGroup=new THREE.Group();
+scene.add(shoeGroup);
+
+// Materials (will be updated per colorway)
+const mats={
+  upper:new THREE.MeshStandardMaterial({roughness:.4,metalness:.08}),
+  midsole:new THREE.MeshStandardMaterial({roughness:.62,metalness:.0}),
+  outsole:new THREE.MeshStandardMaterial({roughness:.88,metalness:.0}),
+  laces:new THREE.MeshStandardMaterial({roughness:.55,metalness:.0}),
+  tongue:new THREE.MeshStandardMaterial({roughness:.5,metalness:.0}),
+  heel:new THREE.MeshStandardMaterial({roughness:.35,metalness:.15}),
+  stripe:new THREE.MeshStandardMaterial({roughness:.3,metalness:.2,side:THREE.DoubleSide}),
+};
+
+function hexToColor(hex){return new THREE.Color(hex)}
+function applyColorway(cw){
+  mats.upper.color.setHex(cw.upper);
+  mats.midsole.color.setHex(cw.midsole);
+  mats.outsole.color.setHex(cw.outsole);
+  mats.laces.color.setHex(cw.laces);
+  mats.tongue.color.setHex(cw.tongue);
+  mats.heel.color.setHex(cw.heel);
+  mats.stripe.color.setHex(cw.stripe);
+  rimLight.color.set(cw.accent);
+  mouseLight.color.set(cw.accent);
+  document.documentElement.style.setProperty('--accent',cw.accent);
+  document.documentElement.style.setProperty('--accent-glow',cw.accent.replace('#','rgba(')+',.2)'.replace('rgba(','rgba(').replace(/#([0-9a-fA-F]{2})([0-9a-fA-F]{2})([0-9a-fA-F]{2})/,(m,r,g,b)=>`rgba(${parseInt(r,16)},${parseInt(g,16)},${parseInt(b,16)}`)+',0.18)');
+  // Simple accent-glow update
+  const acc=cw.accent;
+  const r2=parseInt(acc.slice(1,3),16),g2=parseInt(acc.slice(3,5),16),b2=parseInt(acc.slice(5,7),16);
+  document.documentElement.style.setProperty('--accent-glow',`rgba(${r2},${g2},${b2},.2)`);
+}
+
+function extrudeMesh(shape,opts,mat){
+  const geo=new THREE.ExtrudeGeometry(shape,opts);
+  const mesh=new THREE.Mesh(geo,mat);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  return mesh;
+}
+
+// ─── OUTSOLE ────────────────────────────
+const osProfile=new THREE.Shape();
+osProfile.moveTo(-1.12,.0);
+osProfile.lineTo(.76,.0);
+osProfile.bezierCurveTo(.98,.0,1.12,.04,1.12,.11);
+osProfile.lineTo(-1.12,.11);
+osProfile.lineTo(-1.12,.0);
+const osMesh=extrudeMesh(osProfile,{depth:.75,bevelEnabled:true,bevelThickness:.025,bevelSize:.025,bevelSegments:2},mats.outsole);
+osMesh.position.z=-.375;
+shoeGroup.add(osMesh);
+
+// ─── MIDSOLE ────────────────────────────
+const msProfile=new THREE.Shape();
+msProfile.moveTo(-1.10,.11);
+msProfile.lineTo(.74,.11);
+msProfile.bezierCurveTo(.96,.11,1.10,.2,1.08,.33);
+msProfile.lineTo(1.04,.39);
+msProfile.lineTo(-1.05,.39);
+msProfile.lineTo(-1.10,.39);
+msProfile.lineTo(-1.10,.11);
+const msMesh=extrudeMesh(msProfile,{depth:.73,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2},mats.midsole);
+msMesh.position.z=-.365;
+shoeGroup.add(msMesh);
+
+// ─── UPPER MAIN ─────────────────────────
+const upProfile=new THREE.Shape();
+upProfile.moveTo(-1.05,.39);
+upProfile.lineTo(.56,.39);
+upProfile.bezierCurveTo(.82,.39,1.03,.48,1.05,.64);
+upProfile.bezierCurveTo(1.06,.76,.96,.87,.80,.89);
+upProfile.bezierCurveTo(.60,.93,.34,.94,.10,.93);
+upProfile.bezierCurveTo(-.04,.92,-.16,.89,-.26,.86);
+upProfile.bezierCurveTo(-.42,.84,-.58,.90,-.72,.93);
+upProfile.bezierCurveTo(-.88,.95,-1.0,.92,-1.06,.83);
+upProfile.lineTo(-1.05,.39);
+const upMesh=extrudeMesh(upProfile,{depth:.70,bevelEnabled:true,bevelThickness:.018,bevelSize:.018,bevelSegments:2},mats.upper);
+upMesh.position.z=-.35;
+shoeGroup.add(upMesh);
+
+// ─── HEEL COUNTER ───────────────────────
+const heelGeo=new THREE.BoxGeometry(.38,.52,.70);
+const heelMesh=new THREE.Mesh(heelGeo,mats.heel);
+heelMesh.castShadow=true;
+heelMesh.position.set(-.90,.64,0);
+shoeGroup.add(heelMesh);
+
+// Heel top cap (cylinder)
+const heelCapGeo=new THREE.CylinderGeometry(.19,.19,.70,16);
+const heelCapMesh=new THREE.Mesh(heelCapGeo,mats.heel);
+heelCapMesh.castShadow=true;
+heelCapMesh.rotation.x=Math.PI/2;
+heelCapMesh.position.set(-.90,.90,0);
+shoeGroup.add(heelCapMesh);
+
+// ─── TOE CAP ────────────────────────────
+const toeGeo=new THREE.SphereGeometry(.30,16,14);
+const toeMesh=new THREE.Mesh(toeGeo,mats.upper);
+toeMesh.castShadow=true;
+toeMesh.scale.set(1,.85,.98);
+toeMesh.position.set(.89,.66,0);
+shoeGroup.add(toeMesh);
+
+// ─── TONGUE ─────────────────────────────
+const tongGeo=new THREE.BoxGeometry(.40,.50,.07);
+const tongMesh=new THREE.Mesh(tongGeo,mats.tongue);
+tongMesh.castShadow=true;
+tongMesh.position.set(.10,.68,.36);
+shoeGroup.add(tongMesh);
+
+// Tongue top pad
+const tpadGeo=new THREE.BoxGeometry(.36,.12,.06);
+const tpadMesh=new THREE.Mesh(tpadGeo,mats.heel);
+tpadMesh.position.set(.10,.91,.37);
+shoeGroup.add(tpadMesh);
+
+// ─── LACES ──────────────────────────────
+for(let i=0;i<6;i++){
+  const lg=new THREE.CylinderGeometry(.013,.013,.62,5);
+  lg.rotateZ(Math.PI/2);
+  const lm=new THREE.Mesh(lg,mats.laces);
+  lm.castShadow=true;
+  lm.position.set(-.06+i*.165,.66+i*.006,.40);
+  shoeGroup.add(lm);
+}
+// Lace aglets (tips)
+[-0.065,.765].forEach(x=>{
+  const ag=new THREE.CylinderGeometry(.015,.012,.06,6);
+  ag.rotateX(Math.PI/2);
+  const am=new THREE.Mesh(ag,new THREE.MeshStandardMaterial({color:0xcccccc,metalness:.8,roughness:.2}));
+  am.position.set(x,.67,.40);
+  shoeGroup.add(am);
+});
+
+// ─── SIDE STRIPE (brand mark) ───────────
+const strShape=new THREE.Shape();
+strShape.moveTo(0,0);
+strShape.bezierCurveTo(.10,.18,.32,.26,.65,.16);
+strShape.bezierCurveTo(.65,.10,.35,.04,.10,.02);
+strShape.bezierCurveTo(.06,.01,.02,0,0,0);
+const strGeo=new THREE.ShapeGeometry(strShape,16);
+[.38,-.38].forEach((z,i)=>{
+  const sm=new THREE.Mesh(strGeo,mats.stripe);
+  if(i===1)sm.scale.x=-1;
+  sm.position.set(-.15,.44,z);
+  shoeGroup.add(sm);
+});
+
+// ─── ANKLE COLLAR TRIM ─────────────────
+const colGeo=new THREE.TorusGeometry(.20,.038,8,28,Math.PI*1.4);
+const colMesh=new THREE.Mesh(colGeo,mats.heel);
+colMesh.castShadow=true;
+colMesh.rotation.set(Math.PI*.5,0,Math.PI*.38);
+colMesh.position.set(-.80,.90,0);
+shoeGroup.add(colMesh);
+
+// ─── EYELETS ────────────────────────────
+for(let i=0;i<6;i++){
+  const eg=new THREE.TorusGeometry(.028,.008,6,12);
+  const em=new THREE.Mesh(eg,new THREE.MeshStandardMaterial({color:0xaaaacc,metalness:.9,roughness:.2}));
+  em.position.set(-.06+i*.165,.66+i*.006,.395);
+  shoeGroup.add(em);
+}
+
+// Initial colorway
+applyColorway(CW[0]);
+
+// Position shoe group
+shoeGroup.position.set(0,.02,0);
+shoeGroup.rotation.y=.38;
+shoeGroup.rotation.x=-.04;
+
+/* ════════════════════════════════════════
+   DRAG TO ROTATE
+════════════════════════════════════════ */
+let isDrag=false,prevX=0,prevY=0,velX=0,velY=0,autoRotate=true;
+const cnvEl=document.getElementById('shoe-canvas');
+
+cnvEl.addEventListener('mousedown',e=>{isDrag=true;prevX=e.clientX;prevY=e.clientY;autoRotate=false;document.getElementById('drag-hint').classList.add('hide')});
+window.addEventListener('mouseup',()=>{isDrag=false});
+window.addEventListener('mousemove',e=>{
+  if(!isDrag)return;
+  const dx=e.clientX-prevX,dy=e.clientY-prevY;
+  velX+=dx*.012; velY+=dy*.006;
+  prevX=e.clientX; prevY=e.clientY;
+});
+
+cnvEl.addEventListener('touchstart',e=>{isDrag=true;prevX=e.touches[0].clientX;prevY=e.touches[0].clientY;autoRotate=false},{passive:true});
+cnvEl.addEventListener('touchend',()=>isDrag=false);
+cnvEl.addEventListener('touchmove',e=>{
+  if(!isDrag)return;
+  const dx=e.touches[0].clientX-prevX,dy=e.touches[0].clientY-prevY;
+  velX+=dx*.012; velY+=dy*.006;
+  prevX=e.touches[0].clientX; prevY=e.touches[0].clientY;
+},{passive:true});
+
+// Mouse over canvas → reactive accent light
+cnvEl.addEventListener('mousemove',e=>{
+  const rect=cnvEl.getBoundingClientRect();
+  const nx=(e.clientX-rect.left)/rect.width*2-1;
+  const ny=-((e.clientY-rect.top)/rect.height*2-1);
+  mouseLight.position.set(nx*2,ny*1.2+.5,2.2);
+});
+
+/* ════════════════════════════════════════
+   RESIZE
+════════════════════════════════════════ */
+function resize(){
+  const p=cnvEl.parentElement;
+  const w=p.clientWidth,h=p.clientHeight;
+  renderer.setSize(w,h);
+  camera.aspect=w/h;
+  camera.updateProjectionMatrix();
+}
+resize();
+new ResizeObserver(resize).observe(cnvEl.parentElement);
+
+/* ════════════════════════════════════════
+   RENDER LOOP
+════════════════════════════════════════ */
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  if(autoRotate) shoeGroup.rotation.y=.38+Math.sin(t*.35)*.4;
+  else{
+    shoeGroup.rotation.y+=velX;
+    shoeGroup.rotation.x=Math.max(-.4,Math.min(.25,shoeGroup.rotation.x+velY));
+    velX*=.88; velY*=.88;
+  }
+  // Subtle float
+  shoeGroup.position.y=.02+Math.sin(t*.7)*.022;
+  // Key light slight movement
+  keyLight.position.x=1.5+Math.sin(t*.4)*.3;
+  renderer.render(scene,camera);
+}
+animate();
+
+/* ════════════════════════════════════════
+   COLORWAY SWITCHER
+════════════════════════════════════════ */
+document.getElementById('swatches').querySelectorAll('.swatch').forEach(sw=>{
+  sw.addEventListener('click',()=>{
+    document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('active'));
+    sw.classList.add('active');
+    const idx=+sw.dataset.cw;
+    currentCW=idx;
+    const cw=CW[idx];
+    // Animated color transition using lerp target approach
+    const frames=40,step=i=>{
+      if(i>frames)return;
+      const p=i/frames;
+      const lerp=(a,b)=>a+(b-a)*p;
+      const lerpHex=(a,b)=>{
+        const ac=new THREE.Color(a),bc=new THREE.Color(b);
+        return ac.lerp(bc,p);
+      };
+      ['upper','midsole','outsole','laces','tongue','heel','stripe'].forEach(k=>{
+        const cur=mats[k].color.clone();
+        const tar=new THREE.Color(cw[k]);
+        mats[k].color.copy(cur.lerp(tar,1/Math.max(frames-i+1,1)));
+      });
+      rimLight.color.lerp(new THREE.Color(cw.accent),.06+p*.1);
+      setTimeout(()=>step(i+1),16);
+    };
+    step(0);
+    document.getElementById('color-name').textContent=cw.name;
+    document.documentElement.style.setProperty('--accent',cw.accent);
+    const r2=parseInt(cw.accent.slice(1,3),16),g2=parseInt(cw.accent.slice(3,5),16),b2=parseInt(cw.accent.slice(5,7),16);
+    document.documentElement.style.setProperty('--accent-glow',`rgba(${r2},${g2},${b2},.2)`);
+    // Highlight active size dots
+    document.querySelectorAll('.sz.active').forEach(s=>s.style.borderColor=cw.accent);
+  });
+});
+
+/* ════════════════════════════════════════
+   SIZE SELECTOR
+════════════════════════════════════════ */
+document.getElementById('sizes').querySelectorAll('.sz:not(.sold)').forEach(sz=>{
+  sz.addEventListener('click',()=>{
+    document.querySelectorAll('.sz').forEach(s=>s.classList.remove('active'));
+    sz.classList.add('active');
+  });
+});
+
+/* ════════════════════════════════════════
+   ADD TO CART
+════════════════════════════════════════ */
+const addBtn=document.getElementById('add-cart');
+let cartCount=0;
+
+addBtn.addEventListener('click',function(){
+  // Check size selected
+  const hasSz=document.querySelector('.sz.active');
+  if(!hasSz){
+    // Shake the size row
+    const srow=document.getElementById('sizes');
+    srow.style.animation='none';
+    srow.offsetHeight;
+    srow.animate([{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}],{duration:280,iterations:1});
+    return;
+  }
+  if(this.classList.contains('loading')||this.classList.contains('success'))return;
+
+  this.classList.add('loading');
+
+  // Launch shoe up
+  shoeGroup.rotation.y=.38;
+  autoRotate=false;
+  const launch=()=>{
+    shoeGroup.position.y+=.04;
+    shoeGroup.rotation.x-=.008;
+    if(shoeGroup.position.y<.4)requestAnimationFrame(launch);
+    else{
+      const fall=()=>{shoeGroup.position.y-=.018;if(shoeGroup.position.y>.02)requestAnimationFrame(fall);else{shoeGroup.position.y=.02;shoeGroup.rotation.x=-.04;autoRotate=true;}};
+      fall();
+    }
+  };
+  launch();
+
+  // Particles
+  const rect=addBtn.getBoundingClientRect();
+  for(let i=0;i<18;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    const angle=Math.random()*Math.PI*2;
+    const dist=60+Math.random()*100;
+    p.style.left=rect.left+rect.width/2+'px';
+    p.style.top=rect.top+rect.height/2+'px';
+    p.style.setProperty('--dx',Math.cos(angle)*dist+'px');
+    p.style.setProperty('--dy',Math.sin(angle)*dist+'px');
+    p.style.width=(3+Math.random()*6)+'px';
+    p.style.height=p.style.width;
+    p.style.animationDelay=Math.random()*.12+'s';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(),900);
+  }
+
+  setTimeout(()=>{
+    addBtn.classList.remove('loading');
+    addBtn.classList.add('success');
+    cartCount++;
+    const cc=document.getElementById('cart-count');
+    cc.textContent=cartCount;
+    cc.classList.add('show');
+    document.getElementById('cart-btn').animate([{transform:'scale(1)'},{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:300});
+    // Toast
+    const toast=document.getElementById('toast');
+    toast.classList.add('show');
+    setTimeout(()=>toast.classList.remove('show'),2600);
+    setTimeout(()=>{addBtn.classList.remove('success');},2200);
+  },900);
+});
+
+/* ════════════════════════════════════════
+   TABS
+════════════════════════════════════════ */
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+
+const obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('on')})},{threshold:.1});
+document.querySelectorAll('.rv').forEach(el=>obs.observe(el));
+
+setTimeout(()=>{
+  ['ft1','ft2','ft3'].forEach((id,i)=>{
+    setTimeout(()=>document.getElementById(id).classList.add('visible'),i*220);
+  });
+},1400);
+</script>
+</body>
+</html>
